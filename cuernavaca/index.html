@@ -110,7 +110,7 @@ details summary{cursor:pointer;color:#1a3f8a;font-size:13px;margin-top:4px}
 <body>
 <header>
   <div class="top"><b>Acomodo y recorrido · CUERNAVACA</b><span><button class="chip" id="encbtn" onclick="encUI()">Soy encargada</button><button class="chip" id="who" onclick="elegirNombre()">Sin nombre</button></span></div>
-  <div class="tabs"><button id="tb-r" onclick="tab('r')">Recorrido</button><button id="tb-p" onclick="tab('p')">Piso</button><button id="tb-m" onclick="tab('m')">Movimientos</button><button id="tb-a" onclick="tab('a')">Avance</button><button onclick="location.href='buscar.html'">Buscar producto</button></div>
+  <div class="tabs"><button id="tb-r" onclick="tab('r')">Recorrido</button><button id="tb-p" onclick="tab('p')">Piso / excedente</button><button id="tb-m" onclick="tab('m')">Movimientos</button><button id="tb-a" onclick="tab('a')">Avance</button><button onclick="location.href='buscar.html'">Buscar producto</button></div>
 </header>
 <main>
   <div class="cola" id="cola"></div>
@@ -277,7 +277,7 @@ function pintarRacks(){var h='';
     c+='<div class="aviso g">Este pasillo ya se terminó. '+(pend?'Faltan <b>'+pend+'</b> movimientos para acomodar lo del piso.':'Ya no hay movimientos pendientes.')+'</div><button class="btn blue w" onclick="tab(\'m\')">Ver movimientos</button>'}
   else{c+='<div class="muted" style="margin-top:6px">'+(mis.length?'Tus racks: <b>'+mis.join(', ')+'</b>. Revisa solo esos.':(Object.keys(pe.racks||{}).length?'No tienes racks asignados en este pasillo: pídeselos a la encargada.':'La encargada todavía no reparte los racks de este pasillo.'))+'</div>'+
     (esEnc()?'<div class="row2"><button class="btn w" onclick="asignarRacksUI()">Repartir racks</button><button class="btn pri w" onclick="terminarUI()">Terminar pasillo</button></div>':'<div class="muted" style="margin-top:6px">La encargada reparte los racks y termina el pasillo.</div>')}
-  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Fíjate en la etiqueta de color: <b>bolsa</b> = cuenta pieza por pieza; <b>juego</b> o <b>par</b> = cuenta juegos o pares completos y anota aparte las piezas sueltas. Sin etiqueta, cuenta como siempre. Si encuentras un producto <b>sin lugar</b>, agrégalo con «+ Agregar producto que encontré aquí» y ponlo en una posición Vacía.'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
+  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Fíjate en la etiqueta de color: <b>bolsa</b> = cuenta pieza por pieza; <b>juego</b> o <b>par</b> = cuenta juegos o pares completos y anota aparte las piezas sueltas. Sin etiqueta, cuenta como siempre. <b>Productos sin lugar asignado</b> (encontrados ahí o traídos de otro lado): agrégalos con «+ Agregar producto» y ponlos en una posición Vacía del nivel. <b>Si el producto ya tiene lugar asignado</b>, va en su lugar; si no cabe en su lugar, queda como <b>excedente</b> (pestaña Piso / excedente).'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
   var racks=(LAY[B]||{})[PAS]||{},w='<div class="pl">'+nomPas(B,PAS)+' · toca un nivel para revisarlo (1 = abajo)</div><div class="racks">';
   Object.keys(racks).sort(function(a,b){return a-b}).forEach(function(r){var due=duenoRack(PAS,r);w+='<div class="rack'+(due&&due===persona?' mio':'')+'"><div class="t">'+'Rack '+r+(due?'<i>'+esc(due.split(' ')[0])+'</i>':'')+'</div>';
     for(var n=racks[r];n>=1;n--){var id=nivelId(B,PAS,+r,n),st=estadoNivel(id),l=LV[id],np=(POS[id]||[]).length,ap=APART[id];
@@ -381,7 +381,7 @@ function pintarNivel(){var id=NIV,x=id.split('-'),h='';guardarBorrador();
   ED.extras.forEach(function(e,i){if(e.auto)return;h+='<div class="item">'+fotoDe(e.codigo)+'<div class="grow"><div class="cod">'+esc(e.codigo)+'</div><div class="desc">'+descDe(e.codigo)+'</div><span class="pill o">en posición '+esc(letraDe(e.ubic))+'</span>'+ajeno(e.codigo)+conteoHTML('e',i,e.ubic,e.codigo,false)+'</div><button class="btn" onclick="ED.extras.splice('+i+',1);pintar()">Quitar</button></div>'});
   var ant=(LV0[id]&&LV0[id].extras||[]).filter(function(e){return !e.auto&&!ED.extras.some(function(x){return x.codigo===e.codigo})});
   if(ant.length){h+='<div class="esp a" style="margin-top:8px"><b>En el conteo anterior también había aquí:</b>'+ant.map(function(e){var q=espDe(e.ubic,e.codigo);return '<div>'+esc(e.codigo)+' · posición '+esc(letraDe(e.ubic))+(q?' · en sistema <b>'+q[2]+'</b>':'')+'</div>'}).join('')+'Si siguen aquí, agrégalos con el botón de abajo y cuéntalos.</div>'}
-  h+='<button class="btn w" onclick="agregarExtra()">+ Agregar producto que encontré aquí</button></div>';
+  h+='<button class="btn w" onclick="agregarExtra()">+ Agregar producto (encontrado aquí o traído de otro lado)</button></div>';
   h+='<div class="card"><b>3. Observaciones</b><div class="muted">El espacio libre son las posiciones que marcaste Vacía: no hay que medir nada.</div><textarea id="nobs" rows="2" style="margin-top:8px" placeholder="Observaciones (opcional)" oninput="ED.obs=this.value;guardarBorrador()">'+esc(ED.obs)+'</textarea></div>';
   var sc=sinCant();h+='<button class="btn ok w" id="btnGuardarNivel" onclick="guardarNivel()">'+(falta?'Faltan '+falta+' posiciones por revisar':(sc?'Falta la cantidad de '+sc+' producto(s)':'Guardar nivel (escanea una etiqueta del nivel)'))+'</button><button class="btn w" onclick="scanPos()">Escanear una posición para ir a ella</button><div style="height:30px"></div>';
   document.getElementById('v-n').innerHTML=h}
@@ -389,25 +389,25 @@ function todoOK(){var n=0;ED.items.forEach(function(it){if(!it.estado){it.estado
 function scanPos(){escanear(function(t){var u=parseU(t);if(!u||nivelDe(t)!==NIV){toast('Esa etiqueta no es de este nivel',3000);return false}var e=document.getElementById('pos-'+u.pos);if(e)e.scrollIntoView({behavior:'smooth',block:'center'});return true})}
 function marcaPos(i,e){var it=ED.items[i];
   if(e==='OTRO'){elegirProducto('¿Qué producto está en la posición '+letraDe(it.ubic)+'?',NIV,function(c){var us=lugaresDe(c);
-    if(us.length&&us.indexOf(String(it.ubic).toUpperCase())<0){if(it.ext&&it.ext.length)quitarExt(i);it.estado='VACIA';it.otro='';it.auto=false;pintar();llevaloASuLugar(c,'No se puede quedar en la posición '+letraDe(it.ubic)+'. Esa posición queda como Vacía.');return}
+    if(us.length&&us.indexOf(String(it.ubic).toUpperCase())<0){if(it.ext&&it.ext.length)quitarExt(i);it.estado='VACIA';it.otro='';it.auto=false;pintar();llevaloASuLugar(c,'Ya tiene lugar asignado: no se puede quedar en la posición '+letraDe(it.ubic)+' (queda como Vacía). Va en su lugar; si no cabe, queda como EXCEDENTE.');return}
     if(it.ext&&it.ext.length)quitarExt(i);it.estado='OTRO';it.otro=c;it.auto=false;pintar();
     if(IDX[c])toast(c+' no tenía lugar: la posición '+letraDe(it.ubic)+' será suya'+(it.codigo?' y '+it.codigo+' se queda sin lugar si no aparece':''),5000)});return}
   if(e==='OK'&&PISO[it.codigo]&&!PISO[it.codigo].quitado&&!PISO[it.codigo].full){if(!confirm(it.codigo+' está anotado en el PISO.\nTodo va junto: o todo en su posición o todo en el piso.\n¿Ya regresaste TODO a su posición? (se quita del piso)'))return;quitarPisoSin(it.codigo)}
   if(it.ext&&it.ext.length&&e!=='OK')quitarExt(i);it.estado=e;it.otro='';it.auto=false;pintar()}
-function agregarExtra(){elegirProducto('¿Qué producto encontraste en este nivel?',NIV,function(c){var us=lugaresDe(c);
-  if(us.length){var aq=us.filter(function(u){return nivelDe(u)===NIV});if(aq.length){toast(c+' ya tiene lugar en este nivel: posición '+letraDe(aq[0]),4000);return}llevaloASuLugar(c,'Ya tiene lugar asignado: no se puede quedar en este nivel.');return}
+function agregarExtra(){elegirProducto('¿Qué producto quieres agregar a este nivel?',NIV,function(c){var us=lugaresDe(c);
+  if(us.length){var aq=us.filter(function(u){return nivelDe(u)===NIV});if(aq.length){toast(c+' ya tiene lugar en este nivel: posición '+letraDe(aq[0]),4000);return}llevaloASuLugar(c,'Ya tiene lugar asignado: va en su lugar, no en este nivel. Si no cabe en su lugar, queda como EXCEDENTE.');return}
   anotarAqui(c)})}
 function llevaloASuLugar(c,motivo){var us=lugaresDe(c),p=pasDe(c);
   abrirMod('<b>'+esc(c)+'</b><div class="desc">'+descDe(c)+'</div><div class="aviso r" style="margin-top:6px">'+esc(motivo)+'</div>'+(p&&p!==PAS?'<div class="ajeno">Es del <b>'+nomPas(B,p)+'</b>.</div>':'')+
-    '<div style="font-size:22px;margin:10px 0">Llévalo a <b>'+esc(us[0])+'</b></div><button class="btn ok w" onclick="cerrarMod();yaAcomode(\''+jsq(c)+'\')">Ya lo dejé: escanear la posición</button><button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cupo: lo anoto en el piso</button><button class="btn w" onclick="cerrarMod()">Cerrar</button>')}
+    '<div style="font-size:22px;margin:10px 0">Llévalo a <b>'+esc(us[0])+'</b></div><button class="btn ok w" onclick="cerrarMod();yaAcomode(\''+jsq(c)+'\')">Ya lo dejé: escanear la posición</button><button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cabe en su lugar: anotarlo como excedente</button><button class="btn w" onclick="cerrarMod()">Cerrar</button>')}
 // Solo para productos SIN lugar: posiciones Vacía de este nivel (su código se queda sin lugar si no aparece) o la letra nueva al final
-function anotarAqui(c){if(lugaresDe(c).length){llevaloASuLugar(c,'Ya tiene lugar asignado: no se puede quedar en este nivel.');return}
+function anotarAqui(c){if(lugaresDe(c).length){llevaloASuLugar(c,'Ya tiene lugar asignado: va en su lugar, no en este nivel. Si no cabe en su lugar, queda como EXCEDENTE.');return}
   var L=letrasNivel(),sig=L[L.length-1],usadas={};ED.extras.forEach(function(e){usadas[String(e.ubic).toUpperCase()]=1});
   var vac=ED.items.filter(function(it){return it.estado==='VACIA'&&!usadas[String(it.ubic).toUpperCase()]});
-  var h='<b>¿Dónde lo pones? '+esc(c)+'</b><div class="muted">Solo en una posición <b>Vacía</b> o en la letra nueva al final del nivel. Si usas una vacía, el código de esa posición se queda sin lugar (si aparece después, se le da otro).</div><div class="chips">';
+  var h='<b>¿Dónde lo pones? '+esc(c)+'</b><div class="muted">Solo productos <b>sin lugar asignado</b>, en una posición <b>Vacía</b> o en la letra nueva al final del nivel. Si usas una vacía, el código de esa posición se queda sin lugar (si aparece después, se le da otro).</div><div class="chips">';
   vac.forEach(function(it){var l=letraDe(it.ubic);h+='<button onclick="ED.extras.push({codigo:\''+jsq(c)+'\',ubic:\''+jsq(it.ubic)+'\',reemplaza:\''+jsq(it.codigo)+'\'});cerrarMod();pintar()">'+l+' (vacía)</button>'});
   h+='<button onclick="ED.extras.push({codigo:\''+jsq(c)+'\',ubic:\''+NIV+'-'+sig+'\'});cerrarMod();pintar()">'+sig+' (nueva)</button>';
-  h+='</div>'+(vac.length?'':'<div class="muted">No hay posiciones vacías en este nivel.</div>')+'<button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cabe: anotarlo en el piso</button><button class="btn w" onclick="cerrarMod()">Cancelar</button>';abrirMod(h)}
+  h+='</div>'+(vac.length?'':'<div class="muted">No hay posiciones vacías en este nivel.</div>')+'<button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cabe aquí: anotarlo como excedente</button><button class="btn w" onclick="cerrarMod()">Cancelar</button>';abrirMod(h)}
 /* ===== Candados de escaneo ===== */
 // escanear con candado: no se puede escribir la etiqueta a mano; solo "etiqueta dañada", que queda en la lista de la encargada
 function escanearEstricto(titulo,cb,danada){escanear(cb,{titulo:titulo,danada:danada})}
@@ -430,9 +430,9 @@ function tengoProducto(){PICK_ESC=false;elegirProducto('¿Qué producto traes en
       '<div style="font-size:22px;margin:10px 0">Va en <b>'+esc(u)+'</b></div>'+(us.length>1?'<div class="muted">También tiene lugar en: '+us.slice(1).map(esc).join(', ')+'</div>':'')+
       '<div class="muted">Cuando lo dejes, escanea la etiqueta de esa posición. Si escaneas otra, no se registra.</div>'+
       '<button class="btn ok w" onclick="cerrarMod();yaAcomode(\''+jsq(c)+'\')">Ya lo dejé: escanear la posición</button>'+
-      '<button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cupo: lo anoto en el piso</button>'+dan+'<button class="btn w" onclick="cerrarMod()">Cancelar</button>');return}
-  abrirMod('<b>'+esc(c)+' todavía no tiene lugar</b><div class="desc">'+descDe(c)+'</div><div class="muted" style="margin:6px 0">Si cabe en este nivel, ponlo aquí y elige la posición. Si no cabe, anótalo en el piso del pasillo: al terminar el pasillo se le da lugar.</div>'+
-    '<button class="btn ok w" onclick="cerrarMod();anotarAqui(\''+jsq(c)+'\')">Ponerlo en este nivel</button><button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">Anotarlo en el piso</button>'+dan+'<button class="btn w" onclick="cerrarMod()">Cancelar</button>')})}
+      '<button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">No cabe en su lugar: anotarlo como excedente</button>'+dan+'<button class="btn w" onclick="cerrarMod()">Cancelar</button>');return}
+  abrirMod('<b>'+esc(c)+' todavía no tiene lugar</b><div class="desc">'+descDe(c)+'</div><div class="muted" style="margin:6px 0">Si cabe en este nivel, ponlo aquí y elige la posición. Si no cabe, anótalo como excedente del pasillo: al terminar el pasillo se le da lugar.</div>'+
+    '<button class="btn ok w" onclick="cerrarMod();anotarAqui(\''+jsq(c)+'\')">Ponerlo en este nivel</button><button class="btn w" onclick="cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">Anotarlo como excedente</button>'+dan+'<button class="btn w" onclick="cerrarMod()">Cancelar</button>')})}
 function confirmarAqui(c,u,k){escanearEstricto('Escanea la etiqueta de la posición '+letraDe(u),function(t){var pu=String(t).toUpperCase();
     if(pu!==u){equivocada('escaneaste '+pu+' y '+c+' va en '+u);return false}
     if(k>=0){var it=ED.items[k];if(it.ext&&it.ext.length)quitarExt(k);it.estado='OK';it.otro='';it.auto=false;it.esc=1}
@@ -565,7 +565,7 @@ function guardarPiso(c){var pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&!o.full
   var bu=cup>0?Math.ceil(tot/cup):2,obs='Total '+tot+' pz; cupieron '+cup+' en su posición';
   var qu2=[];if(QUITAR_REC[c]){qu2=quitarDeRecorrido(c)||[];delete QUITAR_REC[c]}
   if(pn)obs+='; prueba: caben '+pcab+' en '+pn;
-  encolar('marcarPiso',{persona:persona,codigo:c,pasillo:String(pc),bultos:bu,full:full,total:tot,cupieron:cup,obs:obs,quitarU2:qu2,pruebaNivel:pn,pruebaCaben:pn?pcab:0},[[ahora(),persona,pn,String(pc),c,full?'PISO_FULL':'PISO',pn?String(pcab):'',String(bu),obs]]);cerrarMod();toast('Anotado en el piso: '+tot+' pz')}
+  encolar('marcarPiso',{persona:persona,codigo:c,pasillo:String(pc),bultos:bu,full:full,total:tot,cupieron:cup,obs:obs,quitarU2:qu2,pruebaNivel:pn,pruebaCaben:pn?pcab:0},[[ahora(),persona,pn,String(pc),c,full?'PISO_FULL':'PISO',pn?String(pcab):'',String(bu),obs]]);cerrarMod();toast('Anotado como excedente: '+tot+' pz')}
 function quitarDeRecorrido(c){var f=ahora(),nivs={},r0=IDX[c],u2=[];enRecorrido(c).forEach(function(x){nivs[x.niv]=1;if(!r0||String(r0[4]).toUpperCase()!==String(x.ubic).toUpperCase())u2.push(x.ubic)});
   Object.keys(nivs).forEach(function(niv){var l=LV[niv];
     var items=l.items.map(function(i){var e=i.estado,o=i.otro||'',ob=i.obs||'';if((i.codigo===c&&e==='OK')||(e==='OTRO'&&o===c)){e='VACIA';o='';ob=''}return {ubic:i.ubic,codigo:i.codigo,estado:e,otro:o,obs:ob}});
