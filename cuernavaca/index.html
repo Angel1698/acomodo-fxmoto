@@ -200,7 +200,7 @@ function procesar(){LV={};LV0={};PISO={};APART={};SINESC=[];
     if(est==='EXTRA'){(LV[niv]=LV[niv]||{items:[],extras:[]}).extras.push({codigo:x[6],ubic:x[3],obs:x[8],auto:x[7]==='EXT'});return}
     if(est==='NIVEL'){var l=LV[niv]=LV[niv]||{items:[],extras:[]};l.espacio=x[7];l.obs=x[8];l.fecha=x[0];l.persona=x[1];if(APART[niv]&&APART[niv].fecha<=x[0])delete APART[niv];return}
     if(est==='PISO'||est==='PISO_FULL'){var c=x[4];var o=PISO[c]||{};o.pasillo=x[3]||o.pasillo;o.bultos=+x[7]||1;o.fecha=x[0];o.persona=x[1];o.full=est==='PISO_FULL';o.obs=x[8];
-      var mt=/Total (\d+) pz; cupieron (\d+)/.exec(String(x[8]||''));o.total=mt?+mt[1]:0;o.cup=mt?+mt[2]:0;o.fuente='recorrido';o.quitado=false;PISO[c]=o;return}
+      var mt=/Total (\d+) pz; cupieron (\d+)/.exec(String(x[8]||''));o.total=mt?+mt[1]:0;o.cup=mt?+mt[2]:0;o.exc=/EXCEDENTE/.test(String(x[8]||''));o.fuente='recorrido';o.quitado=false;PISO[c]=o;return}
     if(est==='QUITAR_PISO'||est==='MOVIDO'){var c2=x[4];if(PISO[c2]||est==='MOVIDO'){PISO[c2]={quitado:true,motivo:est,destino:x[3],fecha:x[0]}}return}
   });
   Object.keys(APART).forEach(function(n){if(minDesde(APART[n].fecha)>45)delete APART[n]});
@@ -277,7 +277,7 @@ function pintarRacks(){var h='';
     c+='<div class="aviso g">Este pasillo ya se terminó. '+(pend?'Faltan <b>'+pend+'</b> movimientos para acomodar lo del piso.':'Ya no hay movimientos pendientes.')+'</div><button class="btn blue w" onclick="tab(\'m\')">Ver movimientos</button>'}
   else{c+='<div class="muted" style="margin-top:6px">'+(mis.length?'Tus racks: <b>'+mis.join(', ')+'</b>. Revisa solo esos.':(Object.keys(pe.racks||{}).length?'No tienes racks asignados en este pasillo: pídeselos a la encargada.':'La encargada todavía no reparte los racks de este pasillo.'))+'</div>'+
     (esEnc()?'<div class="row2"><button class="btn w" onclick="asignarRacksUI()">Repartir racks</button><button class="btn pri w" onclick="terminarUI()">Terminar pasillo</button></div>':'<div class="muted" style="margin-top:6px">La encargada reparte los racks y termina el pasillo.</div>')}
-  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Fíjate en la etiqueta de color: <b>bolsa</b> = cuenta pieza por pieza; <b>juego</b> o <b>par</b> = cuenta juegos o pares completos y anota aparte las piezas sueltas. Sin etiqueta, cuenta como siempre. <b>Productos sin lugar asignado</b> (encontrados ahí o traídos de otro lado): agrégalos con «+ Agregar producto» y ponlos en una posición Vacía del nivel. <b>Si el producto ya tiene lugar asignado</b>, va en su lugar; si no cabe en su lugar, queda como <b>excedente</b> (pestaña Piso / excedente).'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
+  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Fíjate en la etiqueta de color: <b>bolsa</b> = cuenta pieza por pieza; <b>juego</b> o <b>par</b> = cuenta juegos o pares completos y anota aparte las piezas sueltas. Sin etiqueta, cuenta como siempre. <b>Productos sin lugar asignado</b> (encontrados ahí o traídos de otro lado): agrégalos con «+ Agregar producto» y ponlos en una posición Vacía del nivel. <b>Si el producto ya tiene lugar asignado</b>, va en su lugar; llena su lugar y lo que no quepa se deja en el piso de su pasillo como <b>excedente</b> (anótalo en la pestaña Piso / excedente): no se le busca otro lugar, se manda a Full primero. Cuenta en el nivel solo lo que quedó en su lugar.'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
   var racks=(LAY[B]||{})[PAS]||{},w='<div class="pl">'+nomPas(B,PAS)+' · toca un nivel para revisarlo (1 = abajo)</div><div class="racks">';
   Object.keys(racks).sort(function(a,b){return a-b}).forEach(function(r){var due=duenoRack(PAS,r);w+='<div class="rack'+(due&&due===persona?' mio':'')+'"><div class="t">'+'Rack '+r+(due?'<i>'+esc(due.split(' ')[0])+'</i>':'')+'</div>';
     for(var n=racks[r];n>=1;n--){var id=nivelId(B,PAS,+r,n),st=estadoNivel(id),l=LV[id],np=(POS[id]||[]).length,ap=APART[id];
@@ -539,9 +539,9 @@ function enRecorrido(c){var out=[];Object.keys(LV).forEach(function(niv){var l=L
   l.extras.forEach(function(e){if(e.codigo===c)out.push({niv:niv,ubic:e.ubic})})});return out}
 function nuevoPiso(){if(!pedirNombre(nuevoPiso))return;
   elegirProducto('¿Qué producto está en el piso?',null,function(c){var en=enRecorrido(c);
-    if(en.length&&!QUITAR_REC[c]){abrirMod('<b>'+esc(c)+' ya lo registraste en el recorrido</b><div class="desc" style="margin-top:6px">Está en: <b>'+en.map(function(x){return esc(x.ubic)}).join(', ')+'</b>. Por favor revisa.</div><div class="muted" style="margin-top:6px">Un producto no puede quedar una parte en el rack y otra en el piso. Si no cupo todo, sácalo completo de su posición, júntalo en el piso y cuenta cuántas piezas son.</div><button class="btn pri w" onclick="QUITAR_REC[\''+jsq(c)+'\']=1;cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">Quitar del recorrido y ponerlo aquí</button><button class="btn w" onclick="cerrarMod()">Cancelar, voy a revisar</button>');return}
+    if(en.length&&!QUITAR_REC[c]&&!lugaresDe(c).length){abrirMod('<b>'+esc(c)+' ya lo registraste en el recorrido</b><div class="desc" style="margin-top:6px">Está en: <b>'+en.map(function(x){return esc(x.ubic)}).join(', ')+'</b>. Por favor revisa.</div><div class="muted" style="margin-top:6px">Un producto no puede quedar una parte en el rack y otra en el piso. Si no cupo todo, sácalo completo de su posición, júntalo en el piso y cuenta cuántas piezas son.</div><button class="btn pri w" onclick="QUITAR_REC[\''+jsq(c)+'\']=1;cerrarMod();nuevoPisoDe(\''+jsq(c)+'\')">Quitar del recorrido y ponerlo aquí</button><button class="btn w" onclick="cerrarMod()">Cancelar, voy a revisar</button>');return}
     nuevoPisoDe(c)})}
-function nuevoPisoDe(c){var r=IDX[c],pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&!o.full&&o.total;
+function nuevoPisoDe(c){if(lugaresDe(c).length){excedenteDe(c);return}var r=IDX[c],pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&!o.full&&o.total;
   var h='<b>'+esc(c)+'</b><div class="desc">'+descDe(c)+'</div>'+(r?'<div class="muted" style="margin-top:4px">Su lugar: <b>'+esc(r[4])+'</b> · '+nomPas(B,pc)+'</div>':'')+
     (pc!==PAS?'<div class="ajeno">Es del <b>'+nomPas(B,pc)+'</b>. Llévalo a su pasillo: si no cupo en su lugar, se deja en el piso de ESE pasillo.</div>':'')+
     (cerrado(pc)?'<div class="aviso">El '+nomPas(B,pc)+' ya se terminó: después de anotarlo toca "Darle lugar" para que la hoja le asigne uno.</div>':'')+
@@ -552,6 +552,24 @@ function nuevoPisoDe(c){var r=IDX[c],pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado
 
     '<button class="btn pri w" onclick="guardarPiso(\''+jsq(c)+'\')">Guardar</button><button class="btn w" onclick="cerrarMod()">Cancelar</button>';
   abrirMod(h)}
+// Producto CON lugar asignado: lo que cabe se queda en su lugar (se cuenta en el nivel) y lo que sobra queda en el piso de su pasillo como EXCEDENTE (no se le busca otro lugar; prioridad para mandar a Full)
+function excedenteDe(c){var r=IDX[c],pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&o.exc&&o.total;
+  var h='<b>Excedente de '+esc(c)+'</b><div class="desc">'+descDe(c)+'</div><div class="muted" style="margin-top:4px">Su lugar: <b>'+esc(r?r[4]:'')+'</b> · '+nomPas(B,pc)+'</div>'+
+    (pc!==PAS?'<div class="ajeno">Es del <b>'+nomPas(B,pc)+'</b>: el excedente se deja en el piso de ESE pasillo.</div>':'')+
+    '<div class="aviso" style="margin-top:6px">Llena primero su lugar. Lo que no cupo se queda en el piso de su pasillo como <b>excedente</b>: no se le busca otro lugar, se manda a Full primero.</div>'+
+    (ya?'<div class="aviso">Ya hay <b>'+o.total+' pz</b> de excedente anotadas por '+esc(o.persona||'')+'. Lo que escribas abajo <b>se suma</b>.</div>':'')+
+    '<div class="muted" style="margin-top:8px">'+(ya?'¿Cuántas piezas MÁS de excedente?':'¿Cuántas piezas quedaron de excedente (las que no cupieron en su lugar)?')+'</div><input type="number" id="ext" min="1" inputmode="numeric">'+
+    '<div class="muted" style="margin-top:8px">¿Cuántas piezas quedaron en su lugar?'+(ya?' (déjalo vacío si no cambió)':'')+'</div><input type="number" id="exl" min="0" inputmode="numeric">'+
+    '<button class="btn pri w" onclick="guardarExcedente(\''+jsq(c)+'\')">Guardar excedente</button><button class="btn w" onclick="cerrarMod()">Cancelar</button>';
+  abrirMod(h)}
+function guardarExcedente(c){var pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&o.exc&&o.total,n=Math.floor(+document.getElementById('ext').value||0),lt=document.getElementById('exl').value;
+  if(n<1){toast('Escribe cuántas piezas de excedente');return}
+  var tot=ya?o.total+n:n,cup=lt===''?(ya?o.cup:-1):Math.floor(+lt||0);
+  if(cup<0){toast('Escribe cuántas piezas quedaron en su lugar (0 si ninguna)');return}
+  var obs='EXCEDENTE: Total '+tot+' pz; cupieron '+cup+' en su posición'+pzTxt(c);
+  encolar('marcarPiso',{persona:persona,codigo:c,pasillo:String(pc),bultos:1,full:true,total:tot,cupieron:cup,obs:obs,quitarU2:[],pruebaNivel:'',pruebaCaben:0},[[ahora(),persona,'',String(pc),c,'PISO_FULL','','1',obs]]);
+  var p=PISO[c]=PISO[c]||{};p.pasillo=String(pc);p.total=tot;p.cup=cup;p.full=true;p.exc=true;p.obs=obs;p.quitado=false;p.persona=persona;p.fecha=ahora();p.fuente='recorrido';
+  cerrarMod();toast('Excedente anotado: '+tot+' pz');pintar()}
 var PRUEBA_NIV='';
 function pruebaNivel(){escanearEstricto('Escanea una etiqueta del nivel donde hiciste la prueba',function(t){var n=nivelDe(t);if(!n){toast('Esa no es una etiqueta de posición');return false}PRUEBA_NIV=n;document.getElementById('pniv').textContent='Nivel '+n+' ✓';return true})}
 function guardarPiso(c){var pc=pasDe(c)||PAS,o=PISO[c],ya=o&&!o.quitado&&!o.full&&o.total,nuevo=Math.floor(+document.getElementById('pt').value||0),cupTxt=document.getElementById('pc').value,full=false;
@@ -585,10 +603,10 @@ function pintarPiso(){var cs=pisoActivo(B),h='<div class="muted" style="margin-t
   document.getElementById('piso').innerHTML=h}
 function filaPiso(c){var r=IDX[c],o=PISO[c],p=pasDe(c),t=tareaPend(c);
   return '<div class="item">'+fotoDe(c)+'<div class="grow"><div class="cod">'+esc(c)+'</div><div class="desc">'+descDe(c).slice(0,70)+'</div>'+
-    '<span class="pill">Su lugar: '+(r?esc(r[4]):'-')+'</span>'+(function(){var e=ESPER&&ESPER.pos['PISO|'+c];return e?'<span class="pill b">En sistema '+e[2]+'</span>':''})()+(o.total?'<span class="pill">'+o.total+' pz · cupieron '+o.cup+'</span>'+(o.cup?'<span class="pill b">ocupa '+Math.ceil(o.total/o.cup)+' veces su posición</span>':''):'<span class="pill r">Falta cantidad</span>')+(o.full?'<span class="pill g">Va a Full</span>':'')+(o.fuente==='nocupo'?'<span class="pill o">No cupo (acomodo)</span>':'')+
+    '<span class="pill">Su lugar: '+(r?esc(r[4]):'-')+'</span>'+(function(){var e=ESPER&&ESPER.pos['PISO|'+c];return e?'<span class="pill b">En sistema '+e[2]+'</span>':''})()+(o.exc?'<span class="pill">Excedente '+o.total+' pz · en su lugar '+o.cup+'</span><span class="pill g">Prioridad para Full</span>':o.total?'<span class="pill">'+o.total+' pz · cupieron '+o.cup+'</span>'+(o.cup?'<span class="pill b">ocupa '+Math.ceil(o.total/o.cup)+' veces su posición</span>':''):'<span class="pill r">Falta cantidad</span>')+(o.full&&!o.exc?'<span class="pill g">Va a Full</span>':'')+(o.fuente==='nocupo'?'<span class="pill o">No cupo (acomodo)</span>':'')+
     (t?'<div style="margin-top:6px">Va a: <span class="dest">'+esc(t[4].replace(/,/g,', '))+'</span></div>':'')+
-    '<div class="seg">'+(o.fuente==='nocupo'||!o.total?'<button class="s-OTRO" onclick="nuevoPisoDe(\''+jsq(c)+'\')">Poner cantidad</button>':'')+
-      (o.full?'<button onclick="marcarFull(\''+jsq(c)+'\',false)">Regresar a acomodo</button>':'')+
+    '<div class="seg">'+(o.fuente==='nocupo'||!o.total||o.exc?'<button class="s-OTRO" onclick="nuevoPisoDe(\''+jsq(c)+'\')">Poner cantidad</button>':'')+
+      (o.full&&!o.exc?'<button onclick="marcarFull(\''+jsq(c)+'\',false)">Regresar a acomodo</button>':'')+
       (!LEGACY&&cerrado(p)&&!t&&!o.full&&o.total?'<button class="s-OK" onclick="darLugar(\''+jsq(c)+'\')">Darle lugar</button>':'')+
       (LEGACY&&!o.full?'<button class="s-OK" onclick="moverLegacy(\''+jsq(c)+'\')">Mover</button>':'')+
       '<button onclick="quitarPiso(\''+jsq(c)+'\')">Ya no está</button></div></div></div>'}
