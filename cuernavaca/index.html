@@ -103,6 +103,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;b
 details summary{cursor:pointer;color:#1a3f8a;font-size:13px;margin-top:4px}
 .toolbar{position:sticky;top:96px;z-index:4;background:#f2f4f7;padding:6px 0}
 .vac{float:right;background:#fff;border:1px solid #c9ced6;border-radius:9px;min-width:18px;padding:0 4px;font-size:11px;text-align:center;color:#333}
+.esp{margin-top:6px;padding:6px 8px;border-radius:8px;background:#eef6ff;color:#0b3b70;font-size:14px}.esp small{color:#4a5b70}.esp.n{background:#f3f3f3;color:#666}.esp.a{background:#fff6e5;color:#7a4b00}
 </style>
 </head>
 <body>
@@ -152,7 +153,10 @@ var LAY={"C": {"1": {"1": 2, "2": 5, "3": 2, "4": 5, "5": 2, "6": 5, "7": 2, "8"
 var CK='rec_cvc';
 var ESP=['LLENO','POCO','MITAD','LIBRE'], ESPTXT={LLENO:'No cabe nada',POCO:'1 caja',MITAD:'2 cajas',LIBRE:'3 o más'}, HUECOS={LLENO:0,POCO:1,MITAD:2,LIBRE:3};
 var P=[],IDX={},MK={},REC=[],persona='',B='C',PAS=1,NIV=null,ED=null,EST=null,LEGACY=false;
-var LV={}, PISO={}, APART={};
+var LV={}, PISO={}, APART={}, LV0={}, ESPER=null;
+/* Reconteo: todo lo guardado antes de RONDA es el conteo anterior (solo de referencia) */
+var RONDA='2026-12-03 09:40:00';
+function fx(t){var m=/^(\d{4}-\d\d-\d\d) (\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(t||''));return m?m[1]+' '+(m[2].length<2?'0':'')+m[2]+':'+m[3]+':'+(m[4]||'00'):String(t||'')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function jsq(s){return esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null){localStorage.removeItem(k);return}localStorage.setItem(k,v)}catch(e){return null}}
@@ -186,8 +190,8 @@ function indexar(){POS={};IDX={};P.forEach(function(r){IDX[String(r[0]).toUpperC
 
 /* Estado del recorrido a partir de la hoja RECORRIDO */
 var SINESC=[];
-function procesar(){LV={};PISO={};APART={};SINESC=[];
-  REC.forEach(function(x){var est=x[5],niv=x[2];
+function procesar(){LV={};LV0={};PISO={};APART={};SINESC=[];
+  REC.forEach(function(x){var est=x[5],niv=x[2];var LV=fx(x[0])<RONDA&&/^(QUITAR|OK|VACIA|OTRO|EXTRA|NIVEL)$/.test(est)?LV0:window.LV;
     if(est==='SINESCANEO'){SINESC.push(x);return}
     if(est==='APARTADO'){APART[niv]={persona:x[1],fecha:x[0]};return}
     if(est==='QUITAR'){LV[niv]={items:[],extras:[],fecha:x[0],persona:x[1]};return}
@@ -207,7 +211,8 @@ function ASG(){return (EST&&EST.asign)||[]}
 function tareaPend(c){return ASG().filter(function(a){return a[3]===c&&a[7]==='PENDIENTE'})[0]}
 
 /* ===== Carga ===== */
-function cargar(){var cache=store(CK);
+function cargarEsperado(){fetch('esperado.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){ESPER=j;store(CK+'_esp',JSON.stringify(j));pintar()}).catch(function(){try{ESPER=JSON.parse(store(CK+'_esp')||'null')}catch(e){}})}
+function cargar(){cargarEsperado();var cache=store(CK);
   if(cache){try{var c=JSON.parse(cache);P=c.P;MK=c.M;REC=c.R;EST=c.E||null;indexar();procesar();pintar()}catch(e){}}
   Promise.all([api('getProductos'),api('getMarcas'),api('getRecorrido'),api('getEstado',[],0).catch(function(e){if(e.message!=='SIN_RED')LEGACY=true;return EST})]).then(function(r){P=r[0];MK=r[1]||{};REC=r[2]||[];EST=r[3]||null;
     guardarCache();indexar();procesar();pintar()})
@@ -271,7 +276,7 @@ function pintarRacks(){var h='';
     c+='<div class="aviso g">Este pasillo ya se terminó. '+(pend?'Faltan <b>'+pend+'</b> movimientos para acomodar lo del piso.':'Ya no hay movimientos pendientes.')+'</div><button class="btn blue w" onclick="tab(\'m\')">Ver movimientos</button>'}
   else{c+='<div class="muted" style="margin-top:6px">'+(mis.length?'Tus racks: <b>'+mis.join(', ')+'</b>. Revisa solo esos.':(Object.keys(pe.racks||{}).length?'No tienes racks asignados en este pasillo: pídeselos a la encargada.':'La encargada todavía no reparte los racks de este pasillo.'))+'</div>'+
     (esEnc()?'<div class="row2"><button class="btn w" onclick="asignarRacksUI()">Repartir racks</button><button class="btn pri w" onclick="terminarUI()">Terminar pasillo</button></div>':'<div class="muted" style="margin-top:6px">La encargada reparte los racks y termina el pasillo.</div>')}
-  c+='<div class="aviso" style="margin-top:8px">Inventario: abre cada nivel (los rojos dicen <b>falta contar</b>), escribe las piezas de cada producto y guárdalo. Lo del piso ya registrado se queda; registra lo que falte.</div>';document.getElementById('pascard').innerHTML=c+'</div>';
+  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic, 9:40):</b> abre cada nivel y cuenta todo otra vez. Cada producto dice cuántas piezas <b>debería haber hoy</b>: lo que se contó antes menos lo que ya salió en los envíos 259 a 263. Escribe lo que de verdad hay, aunque no coincida. Lo apartado para envíos que todavía no salen también se cuenta.'+(ESPER?'':' <i>(cargando lo que debería haber…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
   var racks=(LAY[B]||{})[PAS]||{},w='<div class="pl">'+nomPas(B,PAS)+' · toca un nivel para revisarlo (1 = abajo)</div><div class="racks">';
   Object.keys(racks).sort(function(a,b){return a-b}).forEach(function(r){var due=duenoRack(PAS,r);w+='<div class="rack'+(due&&due===persona?' mio':'')+'"><div class="t">'+'Rack '+r+(due?'<i>'+esc(due.split(' ')[0])+'</i>':'')+'</div>';
     for(var n=racks[r];n>=1;n--){var id=nivelId(B,PAS,+r,n),st=estadoNivel(id),l=LV[id],np=(POS[id]||[]).length,ap=APART[id];
@@ -312,6 +317,10 @@ function abrirNivel(id,forzar){if(!pedirNombre(function(){abrirNivel(id)}))retur
     APART[id]={persona:persona,fecha:ahora()};seguir()})
   .catch(function(e){if(e.message==='SIN_RED'){toast('Sin internet: no se pudo apartar el nivel',3000);seguir()}else toast(e.message,4000)})}
 function tomarForzado(id){api('tomarNivel',[{persona:persona,nivel:id,forzar:true}],0).then(function(){NIV=id;prepararED(id);tab('n')}).catch(function(e){toast(e.message,4000)})}
+function espDe(ubic,cod){if(!ESPER||!cod)return null;return ESPER.pos[ubic+'|'+cod]||null}
+function apDe(cod){if(!ESPER||!cod)return null;return ESPER.apart[String(cod).toUpperCase()]||null}
+function espHTML(ubic,cod){var e=espDe(ubic,cod),a=apDe(cod),h='';if(e){h+='<div class="esp">Debería haber <b>'+e[2]+'</b> pz'+(e[1]?' <small>(contaron '+e[0]+', salieron '+e[1]+' en envíos)</small>':' <small>(contaron '+e[0]+')</small>')+'</div>'}else if(cod){h+='<div class="esp n">Sin conteo anterior aquí</div>'}
+  if(a){var t=Object.keys(a).map(function(k){return a[k]+' para el '+k}).join(', ');h+='<div class="esp a">Apartado (todavía no sale): '+esc(t)+'. Cuéntalo también.</div>'}return h}
 function cantDe(o){var m=/CANT:(\d+)/.exec(String(o||''));return m?m[1]:''}
 function pideCant(it){return !it.auto&&(it.estado==='OK'||(it.estado==='OTRO'&&!!it.otro))}
 function sinCant(){var n=0;ED.items.forEach(function(it){if(pideCant(it)&&String(it.cant==null?'':it.cant)==='')n++});ED.extras.forEach(function(e){if(!e.auto&&String(e.cant==null?'':e.cant)==='')n++});return n}
@@ -324,7 +333,7 @@ function prepararED(id){var prev=LV[id],pos=POS[id]||[];
       extras:prev?prev.extras.map(function(e){return {codigo:e.codigo,ubic:e.ubic,cant:cantDe(e.obs)}}):[],espacio:prev?prev.espacio||'':'',obs:prev?prev.obs||'':''};
   // borrador guardado en el teléfono (por si se salió o se apagó)
   var d=null;try{d=JSON.parse(store(CK+'_bor_'+id)||'null')}catch(e){}
-  if(d&&d.persona===persona&&(!prev||!prev.fecha||d.fecha>prev.fecha)){ED=d.ed;toast('Seguimos donde te quedaste')}
+  if(d&&d.persona===persona&&fx(d.fecha)>=RONDA&&(!prev||!prev.fecha||d.fecha>prev.fecha)){ED=d.ed;toast('Seguimos donde te quedaste')}
   derivarExt()}
 function guardarBorrador(){if(!ED||!NIV)return;store(CK+'_bor_'+NIV,JSON.stringify({persona:persona,fecha:ahora(),ed:ED}))}
 function fotoDe(c){var r=IDX[c];return r&&r[8]?'<img class="foto" loading="lazy" src="'+esc(r[8])+'">':'<div class="foto"></div>'}
@@ -346,11 +355,13 @@ function pintarNivel(){var id=NIV,x=id.split('-'),h='';guardarBorrador();
     (it.estado==='OTRO'&&!it.auto?'<div class="otro">'+(it.otro?'Ahí está: <b>'+esc(it.otro)+'</b> · '+descDe(it.otro).slice(0,50)+' <a href="#" onclick="marcaPos('+i+',\'OTRO\');return false">cambiar</a>':'<a href="#" onclick="marcaPos('+i+',\'OTRO\');return false">Elegir cuál producto está</a>')+'</div>'+(it.otro?ajeno(it.otro):''):'')+
     (it.ext&&it.ext.length?'<div class="ext">Se extendió a: '+it.ext.join(', ')+' <a href="#" onclick="quitarExt('+i+');pintar();return false">quitar</a></div>':'')+
     (it.auto?'<div class="ext">Aquí se extendió <b>'+esc(it.otro)+'</b> desde la posición de al lado</div>':'')+
-    (pideCant(it)?cantHTML(it.cant,'setCant.bind(null,'+i+')',it.estado==='OTRO'?it.otro:'',it.ext&&it.ext.length):'')+
+    (!it.auto?espHTML(it.ubic,it.estado==='OTRO'&&it.otro?it.otro:it.codigo):'')+(pideCant(it)?cantHTML(it.cant,'setCant.bind(null,'+i+')',it.estado==='OTRO'?it.otro:'',it.ext&&it.ext.length):'')+
     '</div></div>'});
   h+='</div>';
   h+='<div class="card"><b>2. ¿Hay algo más en este nivel?</b><div class="muted">Productos que no son de aquí. Si es de otro pasillo, llévalo a su lugar.</div>';
-  ED.extras.forEach(function(e,i){if(e.auto)return;h+='<div class="item">'+fotoDe(e.codigo)+'<div class="grow"><div class="cod">'+esc(e.codigo)+'</div><div class="desc">'+descDe(e.codigo)+'</div><span class="pill o">en posición '+esc(letraDe(e.ubic))+'</span>'+ajeno(e.codigo)+cantHTML(e.cant,'setCantE.bind(null,'+i+')','',false)+'</div><button class="btn" onclick="ED.extras.splice('+i+',1);pintar()">Quitar</button></div>'});
+  ED.extras.forEach(function(e,i){if(e.auto)return;h+='<div class="item">'+fotoDe(e.codigo)+'<div class="grow"><div class="cod">'+esc(e.codigo)+'</div><div class="desc">'+descDe(e.codigo)+'</div><span class="pill o">en posición '+esc(letraDe(e.ubic))+'</span>'+ajeno(e.codigo)+espHTML(e.ubic,e.codigo)+cantHTML(e.cant,'setCantE.bind(null,'+i+')','',false)+'</div><button class="btn" onclick="ED.extras.splice('+i+',1);pintar()">Quitar</button></div>'});
+  var ant=(LV0[id]&&LV0[id].extras||[]).filter(function(e){return !e.auto&&!ED.extras.some(function(x){return x.codigo===e.codigo})});
+  if(ant.length){h+='<div class="esp a" style="margin-top:8px"><b>En el conteo anterior también había aquí:</b>'+ant.map(function(e){var q=espDe(e.ubic,e.codigo);return '<div>'+esc(e.codigo)+' · posición '+esc(letraDe(e.ubic))+(q?' · deberían quedar <b>'+q[2]+'</b>':'')+'</div>'}).join('')+'Si siguen aquí, agrégalos con el botón de abajo y cuéntalos.</div>'}
   h+='<button class="btn w" onclick="agregarExtra()">+ Agregar producto que encontré aquí</button></div>';
   h+='<div class="card"><b>3. Observaciones</b><div class="muted">El espacio libre son las posiciones que marcaste Vacía: no hay que medir nada.</div><textarea id="nobs" rows="2" style="margin-top:8px" placeholder="Observaciones (opcional)" oninput="ED.obs=this.value;guardarBorrador()">'+esc(ED.obs)+'</textarea></div>';
   var sc=sinCant();h+='<button class="btn ok w" id="btnGuardarNivel" onclick="guardarNivel()">'+(falta?'Faltan '+falta+' posiciones por revisar':(sc?'Falta la cantidad de '+sc+' producto(s)':'Guardar nivel (escanea una etiqueta del nivel)'))+'</button><button class="btn w" onclick="scanPos()">Escanear una posición para ir a ella</button><div style="height:30px"></div>';
@@ -555,7 +566,7 @@ function pintarPiso(){var cs=pisoActivo(B),h='<div class="muted" style="margin-t
   document.getElementById('piso').innerHTML=h}
 function filaPiso(c){var r=IDX[c],o=PISO[c],p=pasDe(c),t=tareaPend(c);
   return '<div class="item">'+fotoDe(c)+'<div class="grow"><div class="cod">'+esc(c)+'</div><div class="desc">'+descDe(c).slice(0,70)+'</div>'+
-    '<span class="pill">Su lugar: '+(r?esc(r[4]):'-')+'</span>'+(o.total?'<span class="pill">'+o.total+' pz · cupieron '+o.cup+'</span>'+(o.cup?'<span class="pill b">ocupa '+Math.ceil(o.total/o.cup)+' veces su posición</span>':''):'<span class="pill r">Falta cantidad</span>')+(o.full?'<span class="pill g">Va a Full</span>':'')+(o.fuente==='nocupo'?'<span class="pill o">No cupo (acomodo)</span>':'')+
+    '<span class="pill">Su lugar: '+(r?esc(r[4]):'-')+'</span>'+(function(){var e=ESPER&&ESPER.pos['PISO|'+c];return e?'<span class="pill b">Debería haber '+e[2]+' pz (salieron '+e[1]+')</span>':''})()+(o.total?'<span class="pill">'+o.total+' pz · cupieron '+o.cup+'</span>'+(o.cup?'<span class="pill b">ocupa '+Math.ceil(o.total/o.cup)+' veces su posición</span>':''):'<span class="pill r">Falta cantidad</span>')+(o.full?'<span class="pill g">Va a Full</span>':'')+(o.fuente==='nocupo'?'<span class="pill o">No cupo (acomodo)</span>':'')+
     (t?'<div style="margin-top:6px">Va a: <span class="dest">'+esc(t[4].replace(/,/g,', '))+'</span></div>':'')+
     '<div class="seg">'+(o.fuente==='nocupo'||!o.total?'<button class="s-OTRO" onclick="nuevoPisoDe(\''+jsq(c)+'\')">Poner cantidad</button>':'')+
       (o.full?'<button onclick="marcarFull(\''+jsq(c)+'\',false)">Regresar a acomodo</button>':'')+
