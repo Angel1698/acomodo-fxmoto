@@ -74,7 +74,7 @@ input[type=search],input[type=text],input[type=number],input[type=password],text
 .aviso{background:#fff6e0;border:1px solid #f0a020;border-radius:10px;padding:9px 10px;font-size:13px;margin:8px 0}
 .aviso.r{background:#ffe9e9;border-color:#e57373}
 .aviso.g{background:#e7f5ec;border-color:#7cc492}
-.cnt{display:flex;gap:8px;margin-top:6px}.cnt>div{flex:1;border-radius:8px;padding:6px 8px}.cnt small{display:block;font-size:12px;color:#555}.cnt .sis{background:#eef1f5}.cnt .sis b{font-size:22px}.cnt .nva{background:#fff8e1}.cnt .nva input{width:100%;font-size:20px;padding:4px}.paq{margin-top:6px;font-size:14px;background:#f4f9ef;padding:6px 8px;border-radius:8px;line-height:2}.paq input{width:64px;font-size:16px;padding:2px}.paqlink{display:inline-block;margin-top:6px;font-size:13px}
+.cnt{display:flex;gap:8px;margin-top:6px}.cnt>div{flex:1;border-radius:8px;padding:6px 8px}.cnt small{display:block;font-size:12px;color:#555}.cnt .sis{background:#eef1f5}.cnt .sis b{font-size:22px}.cnt .nva{background:#fff8e1}.cnt .nva input{width:100%;font-size:20px;padding:4px}.pzs{margin-top:6px;font-size:13px;background:#fdecea;color:#8a1c12;padding:6px 8px;border-radius:8px}.paq{margin-top:6px;font-size:14px;background:#f4f9ef;padding:6px 8px;border-radius:8px;line-height:2}.paq input{width:64px;font-size:16px;padding:2px}.paqlink{display:inline-block;margin-top:6px;font-size:13px}
 .esp{display:flex;gap:5px}
 .esp button{flex:1;border:2px solid #c5cbd6;background:#fff;border-radius:10px;padding:10px 2px;font-size:13px;font-weight:bold}
 .esp button.on.e1{background:#c62828;border-color:#c62828;color:#fff}.esp button.on.e2{background:#ef8a00;border-color:#ef8a00;color:#fff}
@@ -277,7 +277,7 @@ function pintarRacks(){var h='';
     c+='<div class="aviso g">Este pasillo ya se terminó. '+(pend?'Faltan <b>'+pend+'</b> movimientos para acomodar lo del piso.':'Ya no hay movimientos pendientes.')+'</div><button class="btn blue w" onclick="tab(\'m\')">Ver movimientos</button>'}
   else{c+='<div class="muted" style="margin-top:6px">'+(mis.length?'Tus racks: <b>'+mis.join(', ')+'</b>. Revisa solo esos.':(Object.keys(pe.racks||{}).length?'No tienes racks asignados en este pasillo: pídeselos a la encargada.':'La encargada todavía no reparte los racks de este pasillo.'))+'</div>'+
     (esEnc()?'<div class="row2"><button class="btn w" onclick="asignarRacksUI()">Repartir racks</button><button class="btn pri w" onclick="terminarUI()">Terminar pasillo</button></div>':'<div class="muted" style="margin-top:6px">La encargada reparte los racks y termina el pasillo.</div>')}
-  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Si el producto viene en paquete o kit, anota cuántos paquetes cerrados, de cuántas piezas, y cuántas piezas sueltas.'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
+  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic):</b> abre cada nivel y cuenta todo otra vez. Junto a cada producto está la cantidad <b>en sistema</b> y una casilla para la <b>cantidad nueva</b>: escribe lo que de verdad hay, aunque no coincida. Los productos que vienen en bolsa o paquete lo indican: esos se cuentan pieza por pieza.'+(ESPER?'':' <i>(cargando…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
   var racks=(LAY[B]||{})[PAS]||{},w='<div class="pl">'+nomPas(B,PAS)+' · toca un nivel para revisarlo (1 = abajo)</div><div class="racks">';
   Object.keys(racks).sort(function(a,b){return a-b}).forEach(function(r){var due=duenoRack(PAS,r);w+='<div class="rack'+(due&&due===persona?' mio':'')+'"><div class="t">'+'Rack '+r+(due?'<i>'+esc(due.split(' ')[0])+'</i>':'')+'</div>';
     for(var n=racks[r];n>=1;n--){var id=nivelId(B,PAS,+r,n),st=estadoNivel(id),l=LV[id],np=(POS[id]||[]).length,ap=APART[id];
@@ -322,24 +322,16 @@ function espDe(ubic,cod){if(!ESPER||!cod)return null;return ESPER.pos[ubic+'|'+c
 function apDe(cod){if(!ESPER||!cod)return null;return ESPER.apart[String(cod).toUpperCase()]||null}
 function espHTML(ubic,cod){var e=espDe(ubic,cod),a=apDe(cod),h='';if(e){h+='<div class="esp">Debería haber <b>'+e[2]+'</b> pz'+(e[1]?' <small>(contaron '+e[0]+', salieron '+e[1]+' en envíos)</small>':' <small>(contaron '+e[0]+')</small>')+'</div>'}else if(cod){h+='<div class="esp n">Sin conteo anterior aquí</div>'}
   if(a){var t=Object.keys(a).map(function(k){return a[k]+' para el '+k}).join(', ');h+='<div class="esp a">Apartado (todavía no sale): '+esc(t)+'. Cuéntalo también.</div>'}return h}
-function paqN(c){return ESPER&&ESPER.paq&&ESPER.paq[String(c||'').toUpperCase()]||0}
-function paqDe(o){var t=String(o||''),g=function(k){var m=new RegExp(k+':(\\d+)').exec(t);return m?m[1]:''};var p={p:g('PAQ'),x:g('PPP'),s:g('SUE')};p.open=!!(p.p||p.x||p.s);return p}
-function paqTxt(o){var p=o.paq;if(!p||!(p.p!==''&&p.p!=null||p.s!==''&&p.s!=null))return '';return ';PAQ:'+(+p.p||0)+';PPP:'+(+p.x||0)+';SUE:'+(+p.s||0)}
+function indN(c){return ESPER&&ESPER.ind&&ESPER.ind[String(c||'').toUpperCase()]||0}
 function sisDe(ubic,cod){var e=espDe(ubic,cod);return e?e[2]:null}
 function codDe(t,o){return t==='i'?(o.estado==='OTRO'&&o.otro?o.otro:o.codigo):o.codigo}
-function conteoHTML(t,i,ubic,cod,ext){var o=t==='i'?ED.items[i]:ED.extras[i];o.paq=o.paq||{p:'',x:'',s:'',open:false};var s=sisDe(ubic,cod),N=paqN(cod),P=o.paq,usaP=(P.p!==''&&P.p!=null)||(P.s!==''&&P.s!=null);if(N)P.open=true;
-  var h='<div class="cnt" id="cw-'+t+i+'"><div class="sis"><small>En sistema</small><b>'+(s==null?'—':s)+'</b></div><div class="nva"><small>'+(usaP?'Total en piezas':'Cantidad nueva')+'</small><input type="number" inputmode="numeric" min="0" step="1" placeholder="?" class="'+(String(o.cant==null?'':o.cant)===''?'vacio':'')+'" value="'+esc(o.cant==null?'':o.cant)+'"'+(usaP?' readonly':'')+' oninput="setC(\''+t+'\','+i+',this)"></div></div>';
+function conteoHTML(t,i,ubic,cod,ext){var o=t==='i'?ED.items[i]:ED.extras[i];var s=sisDe(ubic,cod),pz=indN(cod);
+  var h='<div class="cnt" id="cw-'+t+i+'"><div class="sis"><small>En sistema'+(pz?' (piezas)':'')+'</small><b>'+(s==null?'—':s)+'</b></div><div class="nva"><small>'+(pz?'Piezas sueltas contadas':'Cantidad nueva')+'</small><input type="number" inputmode="numeric" min="0" step="1" placeholder="?" class="'+(String(o.cant==null?'':o.cant)===''?'vacio':'')+'" value="'+esc(o.cant==null?'':o.cant)+'" oninput="setC(\''+t+'\','+i+',this)"></div></div>';
+  if(pz)h+='<div class="pzs">Este producto viene en bolsa o paquete. <b>Cuenta pieza por pieza</b>, aunque estén dentro de la bolsa o la bolsa esté abierta.</div>';
   if(ext)h+='<div class="muted" style="font-size:12px">Cuenta también las de las posiciones de al lado.</div>';
-  if(P.open)h+='<div class="paq">'+(N?'Este código viene en <b>paquetes de '+N+'</b>. ':'')+'Paquetes cerrados <input type="number" inputmode="numeric" value="'+esc(P.p)+'" oninput="setP(\''+t+'\','+i+',\'p\',this)"> de <input type="number" inputmode="numeric" placeholder="'+(N||'?')+'" value="'+esc(P.x)+'" oninput="setP(\''+t+'\','+i+',\'x\',this)"> pz c/u · Piezas sueltas <input type="number" inputmode="numeric" value="'+esc(P.s)+'" oninput="setP(\''+t+'\','+i+',\'s\',this)"></div>';
-  else h+='<a href="#" class="paqlink" onclick="abrirPaq(\''+t+'\','+i+');return false">¿Es paquete o kit? Anótalo aquí</a>';
   return h}
 function setC(t,i,el){var o=t==='i'?ED.items[i]:ED.extras[i];var v=String(el.value).replace(/[^0-9]/g,'');o.cant=v;el.className=v===''?'vacio':'';guardarBorrador();actBtnGuardar()}
-function setP(t,i,k,el){var o=t==='i'?ED.items[i]:ED.extras[i],P=o.paq;P[k]=String(el.value).replace(/[^0-9]/g,'');var x=+P.x||paqN(codDe(t,o))||1;
-  var w=document.getElementById('cw-'+t+i),inp=w&&w.querySelector('.nva input'),lab=w&&w.querySelector('.nva small');
-  if(P.p!==''||P.s!==''){o.cant=String((+P.p||0)*x+(+P.s||0));if(inp){inp.value=o.cant;inp.readOnly=true;inp.className=''}if(lab)lab.textContent='Total en piezas'}
-  else{if(inp)inp.readOnly=false;if(lab)lab.textContent='Cantidad nueva'}
-  guardarBorrador();actBtnGuardar()}
-function abrirPaq(t,i){var o=t==='i'?ED.items[i]:ED.extras[i];o.paq=o.paq||{p:'',x:'',s:''};o.paq.open=true;pintar()}
+function pzTxt(c){var n=indN(c);return n?';UNI:PZ;F:'+n:''}
 function cantDe(o){var m=/CANT:(\d+)/.exec(String(o||''));return m?m[1]:''}
 function pideCant(it){return !it.auto&&(it.estado==='OK'||(it.estado==='OTRO'&&!!it.otro))}
 function sinCant(){var n=0;ED.items.forEach(function(it){if(pideCant(it)&&String(it.cant==null?'':it.cant)==='')n++});ED.extras.forEach(function(e){if(!e.auto&&String(e.cant==null?'':e.cant)==='')n++});return n}
@@ -348,8 +340,8 @@ function setCant(i,el){var v=String(el.value).replace(/[^0-9]/g,'');ED.items[i].
 function setCantE(i,el){var v=String(el.value).replace(/[^0-9]/g,'');ED.extras[i].cant=v;el.className=v===''?'vacio':'';guardarBorrador();actBtnGuardar()}
 function actBtnGuardar(){var b=document.getElementById('btnGuardarNivel');if(!b)return;var falta=ED.items.filter(function(i){return !i.estado||(i.estado==='OTRO'&&!i.otro)}).length,sc=sinCant();b.textContent=falta?'Faltan '+falta+' posiciones por revisar':(sc?'Falta la cantidad de '+sc+' producto(s)':'Guardar nivel (escanea una etiqueta del nivel)')}
 function prepararED(id){var prev=LV[id],pos=POS[id]||[];
-  ED={items:pos.map(function(p){var v=prev&&prev.items.filter(function(i){return i.ubic===p.u&&i.codigo===p.cod})[0];return {ubic:p.u,codigo:p.cod,seg:p.seg,estado:v?v.estado:'',otro:v?v.otro:'',cant:v?cantDe(v.obs):'',paq:paqDe(v?v.obs:'')}}),
-      extras:prev?prev.extras.map(function(e){return {codigo:e.codigo,ubic:e.ubic,cant:cantDe(e.obs),paq:paqDe(e.obs)}}):[],espacio:prev?prev.espacio||'':'',obs:prev?prev.obs||'':''};
+  ED={items:pos.map(function(p){var v=prev&&prev.items.filter(function(i){return i.ubic===p.u&&i.codigo===p.cod})[0];return {ubic:p.u,codigo:p.cod,seg:p.seg,estado:v?v.estado:'',otro:v?v.otro:'',cant:v?cantDe(v.obs):''}}),
+      extras:prev?prev.extras.map(function(e){return {codigo:e.codigo,ubic:e.ubic,cant:cantDe(e.obs)}}):[],espacio:prev?prev.espacio||'':'',obs:prev?prev.obs||'':''};
   // borrador guardado en el teléfono (por si se salió o se apagó)
   var d=null;try{d=JSON.parse(store(CK+'_bor_'+id)||'null')}catch(e){}
   if(d&&d.persona===persona&&fx(d.fecha)>=RONDA&&(!prev||!prev.fecha||d.fecha>prev.fecha)){ED=d.ed;toast('Seguimos donde te quedaste')}
@@ -474,7 +466,7 @@ function guardarNivel(){var falta=ED.items.filter(function(i){return !i.estado||
   var sc=sinCant();if(sc){toast('Escribe cuántas piezas hay de cada producto (faltan '+sc+'). Si no hay ninguna, márcala Vacía.',4500);return}
   escanearEstricto('Escanea cualquier etiqueta de este nivel para guardarlo',function(t){if(nivelDe(t)!==NIV){equivocada('esa etiqueta es de '+(nivelDe(t)||t)+', no de '+NIV);return false}guardarNivel2(String(t).toUpperCase(),false);return true},function(){guardarNivel2('',true)})}
 function guardarNivel2(escaneo,sinEsc){
-  ED.espacio='REV';var d={persona:persona,nivel:NIV,espacio:'REV',escaneo:escaneo,sinEscaneo:sinEsc,obs:ED.obs,items:ED.items.map(function(i){return {ubic:i.ubic,codigo:i.codigo,estado:i.estado,otro:i.otro,auto:!!i.auto,obs:pideCant(i)&&String(i.cant==null?'':i.cant)!==''?'CANT:'+(+i.cant)+paqTxt(i):''}}),extras:ED.extras.map(function(e){return {codigo:e.codigo,ubic:e.ubic,auto:!!e.auto,reemplaza:e.reemplaza||'',obs:!e.auto&&String(e.cant==null?'':e.cant)!==''?'CANT:'+(+e.cant)+paqTxt(e):''}})};
+  ED.espacio='REV';var d={persona:persona,nivel:NIV,espacio:'REV',escaneo:escaneo,sinEscaneo:sinEsc,obs:ED.obs,items:ED.items.map(function(i){return {ubic:i.ubic,codigo:i.codigo,estado:i.estado,otro:i.otro,auto:!!i.auto,obs:pideCant(i)&&String(i.cant==null?'':i.cant)!==''?'CANT:'+(+i.cant)+pzTxt(i.estado==='OTRO'&&i.otro?i.otro:i.codigo):''}}),extras:ED.extras.map(function(e){return {codigo:e.codigo,ubic:e.ubic,auto:!!e.auto,reemplaza:e.reemplaza||'',obs:!e.auto&&String(e.cant==null?'':e.cant)!==''?'CANT:'+(+e.cant)+pzTxt(e.codigo):''}})};
   var f=ahora(),rows=[[f,persona,NIV,'','','QUITAR','','','']];
   d.items.forEach(function(i){rows.push([f,persona,NIV,i.ubic,i.codigo,i.estado,i.otro||'',i.auto?'EXT':'',i.obs||''])});
   d.extras.forEach(function(e){rows.push([f,persona,NIV,e.ubic,'','EXTRA',e.codigo,e.auto?'EXT':'',e.obs||''])});
