@@ -155,7 +155,7 @@ var ESP=['LLENO','POCO','MITAD','LIBRE'], ESPTXT={LLENO:'No cabe nada',POCO:'1 c
 var P=[],IDX={},MK={},REC=[],persona='',B='C',PAS=1,NIV=null,ED=null,EST=null,LEGACY=false;
 var LV={}, PISO={}, APART={}, LV0={}, ESPER=null;
 /* Reconteo: todo lo guardado antes de RONDA es el conteo anterior (solo de referencia) */
-var RONDA='2026-12-03 09:40:00';
+var RONDA='2026-12-03 08:50:00';
 function fx(t){var m=/^(\d{4}-\d\d-\d\d) (\d{1,2}):(\d\d)(?::(\d\d))?/.exec(String(t||''));return m?m[1]+' '+(m[2].length<2?'0':'')+m[2]+':'+m[3]+':'+(m[4]||'00'):String(t||'')}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function jsq(s){return esc(String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}
@@ -276,7 +276,7 @@ function pintarRacks(){var h='';
     c+='<div class="aviso g">Este pasillo ya se terminó. '+(pend?'Faltan <b>'+pend+'</b> movimientos para acomodar lo del piso.':'Ya no hay movimientos pendientes.')+'</div><button class="btn blue w" onclick="tab(\'m\')">Ver movimientos</button>'}
   else{c+='<div class="muted" style="margin-top:6px">'+(mis.length?'Tus racks: <b>'+mis.join(', ')+'</b>. Revisa solo esos.':(Object.keys(pe.racks||{}).length?'No tienes racks asignados en este pasillo: pídeselos a la encargada.':'La encargada todavía no reparte los racks de este pasillo.'))+'</div>'+
     (esEnc()?'<div class="row2"><button class="btn w" onclick="asignarRacksUI()">Repartir racks</button><button class="btn pri w" onclick="terminarUI()">Terminar pasillo</button></div>':'<div class="muted" style="margin-top:6px">La encargada reparte los racks y termina el pasillo.</div>')}
-  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic, 9:40):</b> abre cada nivel y cuenta todo otra vez. Cada producto dice cuántas piezas <b>debería haber hoy</b>: lo que se contó antes menos lo que ya salió en los envíos 259 a 263. Escribe lo que de verdad hay, aunque no coincida. Lo apartado para envíos que todavía no salen también se cuenta.'+(ESPER?'':' <i>(cargando lo que debería haber…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
+  c+='<div class="aviso" style="margin-top:8px"><b>Reconteo (desde el 3-dic, 8:50):</b> abre cada nivel y cuenta todo otra vez. Cada producto dice cuántas piezas <b>debería haber hoy</b>: lo que se contó antes menos lo que ya salió en los envíos 259 a 263. Escribe lo que de verdad hay, aunque no coincida. Lo apartado para envíos que todavía no salen también se cuenta.'+(ESPER?'':' <i>(cargando lo que debería haber…)</i>')+'</div>';document.getElementById('pascard').innerHTML=c+'</div>';
   var racks=(LAY[B]||{})[PAS]||{},w='<div class="pl">'+nomPas(B,PAS)+' · toca un nivel para revisarlo (1 = abajo)</div><div class="racks">';
   Object.keys(racks).sort(function(a,b){return a-b}).forEach(function(r){var due=duenoRack(PAS,r);w+='<div class="rack'+(due&&due===persona?' mio':'')+'"><div class="t">'+'Rack '+r+(due?'<i>'+esc(due.split(' ')[0])+'</i>':'')+'</div>';
     for(var n=racks[r];n>=1;n--){var id=nivelId(B,PAS,+r,n),st=estadoNivel(id),l=LV[id],np=(POS[id]||[]).length,ap=APART[id];
