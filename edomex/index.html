@@ -221,10 +221,10 @@ function tareaPend(c){return ASG().filter(function(a){return a[3]===c&&a[7]==='P
 function cargarEsperado(){fetch('esperado.json?v='+Date.now()).then(function(r){return r.json()}).then(function(j){ESPER=j;store(CK+'_esp',JSON.stringify(j));pintar()}).catch(function(){try{ESPER=JSON.parse(store(CK+'_esp')||'null')}catch(e){}})}
 function cargar(){cargarEsperado();var cache=store(CK);
   if(cache){try{var c=JSON.parse(cache);P=c.P;MK=c.M;REC=c.R;EST=c.E||null;indexar();procesar();pintar()}catch(e){}}
-  Promise.all([api('getProductos'),api('getMarcas'),api('getRecorrido'),api('getEstado',[],0).catch(function(e){if(e.message!=='SIN_RED')LEGACY=true;return EST})]).then(function(r){P=r[0];MK=r[1]||{};REC=r[2]||[];EST=r[3]||null;
+  Promise.all([api('getProductos'),api('getMarcas'),api('getRecorrido'),api('getEstado',[],0).catch(function(e){if(e.message!=='SIN_RED')LEGACY=true;return EST})]).then(function(r){P=r[0];MK=r[1]||{};REC=r[2]||[];EST=r[3]||null;setTimeout(reabrirViejos,3000);
     guardarCache();indexar();procesar();pintar()})
   .catch(function(e){toast(e.message==='SIN_RED'?'Sin internet: trabajando con lo guardado en el teléfono':e.message,4000)})}
-function refrescar(){if(COLA.length)return;Promise.all([api('getRecorrido',[],0),LEGACY?Promise.resolve(EST):api('getEstado',[],0)]).then(function(r){REC=r[0]||[];EST=r[1]||EST;guardarCache();procesar();if(VISTA!=='n')pintar()}).catch(function(){})}
+function refrescar(){if(COLA.length)return;Promise.all([api('getRecorrido',[],0),LEGACY?Promise.resolve(EST):api('getEstado',[],0)]).then(function(r){REC=r[0]||[];EST=r[1]||EST;guardarCache();procesar();if(VISTA!=='n')pintar();reabrirViejos()}).catch(function(){})}
 function guardarCache(){store(CK,JSON.stringify({P:P,M:MK,R:REC,E:EST}))}
 setInterval(function(){if(document.visibilityState==='visible')refrescar()},60000);
 
@@ -235,7 +235,7 @@ function encolar(fn,arg,local){COLA.push({fn:fn,arg:arg,local:local});store(CK+'
 var ENVIANDO=false;
 function enviarCola(){pintarCola();if(ENVIANDO||!COLA.length)return;ENVIANDO=true;var t=COLA[0];
   api(t.fn,[t.arg],1).then(function(r){COLA.shift();store(CK+'_cola',JSON.stringify(COLA));ENVIANDO=false;
-      if(r&&r.tarde)toast('El pasillo ya estaba terminado: lo que guardaste quedó para que el encargado lo revise',6000);
+      if(r&&r.tarde)toast('NO SE GUARDÓ EN EL RECORRIDO: el pasillo está cerrado en la hoja. Pide al encargado que abra esta página con su PIN y vuelve a guardar este nivel.',9000);
       if(Array.isArray(r)){REC=r}else if(r&&r.rec){REC=r.rec}else if(r&&r.pasillos){EST=r}
       COLA.forEach(function(q){(q.local||[]).forEach(function(row){REC.push(row)})});guardarCache();procesar();pintar();
       if(t.fn==='guardarNivel'||t.fn==='confirmarMovimiento')api('getProductos').then(function(p){P=p;guardarCache();indexar();procesar();pintar()}).catch(function(){});
@@ -297,8 +297,15 @@ function esEnc(){return !!(ENC&&persona&&ENC.nombre.toUpperCase()===String(perso
 function encUI(){if(!pedirNombre(encUI))return;if(esEnc()){abrirMod('<b>Modo encargado: '+esc(ENC.nombre)+'</b><div class="muted">Puedes repartir racks y terminar pasillos en este teléfono.</div><button class="btn w" onclick="salirEnc()">Salir de modo encargado</button><button class="btn w" onclick="cerrarMod()">Cerrar</button>');return}
   abrirMod('<b>Entrar como encargado</b><div class="muted">Solo el encargado reparte racks y termina pasillos. Nombre: <b>'+esc(persona)+'</b></div><input type="password" id="encpin" inputmode="numeric" placeholder="PIN de encargado" style="margin-top:8px"><button class="btn pri w" onclick="entrarEnc()">Entrar</button><button class="btn w" onclick="cerrarMod()">Cancelar</button>')}
 function entrarEnc(){var pin=document.getElementById('encpin').value.trim();if(!pin){toast('Escribe el PIN');return}
-  api('verificarEncargada',[{persona:persona,pin:pin}],1).then(function(r){ENC={nombre:r.nombre||persona,pin:pin};try{localStorage.setItem('rec_enc_edo',JSON.stringify(ENC))}catch(e){}cerrarMod();pintarWho();toast('Modo encargado activado');pintar()})
+  api('verificarEncargada',[{persona:persona,pin:pin}],1).then(function(r){ENC={nombre:r.nombre||persona,pin:pin};try{localStorage.setItem('rec_enc_edo',JSON.stringify(ENC))}catch(e){}cerrarMod();pintarWho();toast('Modo encargado activado');pintar();reabrirViejos()})
   .catch(function(e){toast(e.message==='SIN_RED'?'Necesitas internet':e.message,5000)})}
+/* 14-dic: los pasillos que se terminaron en noviembre siguen CERRADOS en la hoja y la hoja manda a TARDE (no al recorrido) todo lo que se guarde en ellos.
+   Cuando hay un encargado con PIN en el teléfono, la página los reabre sola en la hoja para que el reconteo sí se guarde. */
+var REABRIENDO=false;
+function reabrirViejos(){if(REABRIENDO||!esEnc()||!EST||!EST.pasillos)return;
+  var ks=Object.keys(EST.pasillos).filter(function(k){var e=EST.pasillos[k];return e&&e.estado==='CERRADO'&&fx(e.fecha)<RONDA});if(!ks.length)return;
+  REABRIENDO=true;var n=0;(function sig(){if(!ks.length){REABRIENDO=false;guardarCache();procesar();pintar();if(n)toast(n+' pasillo(s) del recorrido de noviembre reabiertos: ya se guarda el reconteo',5000);return}
+    var k=ks.shift();api('abrirPasillo',[{persona:persona,pin:ENC.pin,pasillo:k}],1).then(function(r){if(r&&r.pasillos)EST=r;n++;sig()}).catch(function(e){REABRIENDO=false;toast('No se pudo reabrir '+k+': '+e.message,6000)})})()}
 function salirEnc(){ENC=null;try{localStorage.removeItem('rec_enc_edo')}catch(e){}cerrarMod();pintarWho();pintar()}
 function pintarWho(){var w=document.getElementById('who');if(w)w.textContent=(persona||'Sin nombre')+(esEnc()?' · Encargado':'');var b=document.getElementById('encbtn');if(b)b.textContent=esEnc()?'Encargado ✓':'Soy encargado'}
 /* Repartir racks del pasillo (encargado) */
